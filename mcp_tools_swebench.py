@@ -54,12 +54,15 @@ def list_files(directory: str,
 @mcp.tool()
 def search_code(pattern: str, file_pattern: str) -> tuple[str, Optional[str]]:
     """Perform a grep-like search in the codebase."""
-    from os import walk
+    from os import walk, getenv
     import re
     from pathlib import Path
+    root = getenv("TESTBED_PATH")
+    if not root:
+        return ("", "Environment variable 'TESTBED_PATH' is not set")
     answer = []
     try:
-        for (dirpath, dirnames, filenames) in walk("."):
+        for (dirpath, dirnames, filenames) in walk(root):
             for filename in filenames:
                 if (re.match(file_pattern, filename)):
                     path = Path(filename).resolve()
@@ -77,13 +80,17 @@ def search_code(pattern: str, file_pattern: str) -> tuple[str, Optional[str]]:
 
 @mcp.tool()
 def search_function_or_class_definition_in_code(name):
-    """Find the definition of a function or a class."""
+    """Find the definition of a function or a class. meow"""
     from os import walk
+    import os
     import re
     from pathlib import Path
     answer = []
+    root = os.getenv("TESTBED_PATH")
+    if not root:
+        return ("", "Environment variable 'TESTBED_PATH' is not set")
     try:
-        for (dirpath, dirnames, filenames) in walk("."):
+        for (dirpath, dirnames, filenames) in walk(root):
             for filename in filenames:
                 path = Path(filename).resolve()
                 with open(path, "r") as f:
@@ -127,6 +134,10 @@ def run_tests():
 def get_patch():
     """Retrieve the unified git diff of all changes made to the repository,
      depending on the implementation"""
+    import subprocess
+    result = subprocess.run("git -c core.fileMode=false diff",
+                            shell=True, text=True, capture_output=True)
+    return (result.stdout, result.stderr, result.returncode())
 
 
 @mcp.tool()
@@ -137,3 +148,7 @@ def run_command(command: str, workdir: str) -> tuple[str, str, int]:
     result = subprocess.run(f"cd {workdir} && {command}",
                             shell=True, text=True, capture_output=True)
     return (result.stdout, result.stderr, result.returncode())
+
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
